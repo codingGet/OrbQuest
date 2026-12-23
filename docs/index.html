@@ -1784,13 +1784,17 @@ function restartRun(){
  if(active&&!saveRun())return panel(T('保存失败','Save failed'),'',[[T('返回','Back'),closePanel]])
  const old=active?readRun(variant):checkpoint
  try{
-  if(old)localStorage.setItem(runKey()+'.undo',JSON.stringify(old))
+  if(old){
+   const changes=[[runKey()+'.undo',JSON.stringify(old)]]
+   if(active)changes.push([runKey()+'.backup',null],[runKey(),null])
+   commitSaves(changes)
+  }
  }catch{
   panel(T('无法保留上一局','Cannot keep previous run'),T('请先释放浏览器存储空间。','Free some browser storage first.'),[[T('返回','Back'),closePanel]])
   return
  }
- if(active){mode='ready';checkpoint=old;reset()}
- else closePanel()
+ if(active){mode='ready';checkpoint=null;reset();return}
+ closePanel()
  begin()
 }
 function confirmUndo(){
@@ -2608,3 +2612,7 @@ Promise.all([...worlds,gun,valley,realmArt].map(i=>i.decode())).then(()=>new Pha
 
 
 </script></html>
+
+
+
+
