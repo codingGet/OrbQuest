@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#102c29"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><title>秘境弹珠 4.0.2 · 五境探险</title>
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#102c29"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><title>秘境弹珠 4.1.0 · 五境探险</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}
 body{margin:0;background:#10190f;color:#fff2c4;font-family:"Microsoft YaHei",sans-serif;overflow:hidden}
@@ -242,6 +242,10 @@ html,body{width:100%;height:100%;background-color:#061414}
 #panel #skinNav button{padding:.42em .8em;font-size:.8em;margin:0;background:#172a23;color:#ffe598;border:1px solid #b99c4b}
 #shelf button:nth-child(21),#shelf button:nth-child(10){grid-column-start:1}
 #shelf button:nth-child(n+21) canvas{width:5em;height:5em}
+#panel label.saveRow{background:#091b1599;border:1px solid #a18e5259;border-radius:10px;text-align:left;padding:.6em .8em;color:#ffe29d;cursor:pointer;gap:.5em}
+#panel label.saveRow:has(:checked){background:#305239;border-color:#f2c265}
+.saveRow small{display:block;margin-top:.24em;color:#cbdcc4}
+.saveRow input{flex-shrink:0}
 </style>
 <div id="loading" role="status"><strong>秘境弹珠</strong><small>正在加载场景…</small></div>
 <div id="box" hidden><div id="stage"></div>
@@ -1443,7 +1447,7 @@ function variations(){
   const btn=document.createElement('button')
   const best=i===3?(progress.daily===day()?progress.dailyScore:0):progress.modeBest[i]
   const slot=readRun(i)
-  if(slot)tips[i]=T('可续玩 · 第 '+(slot.level+1)+' 关 · '+slot.score+' 分','Resume · Level '+(slot.level+1)+' · '+slot.score+' pts')
+  if(slot)tips[i]=T('可续玩 · ','Resume · ')+runPreview(slot)
   btn.innerHTML='<span><strong>'+name+'</strong><small>'+tips[i]+'</small></span><em>'+(best?best.toLocaleString()+' '+T('分','pts'):'—')+'</em>'
   btn.classList.toggle('current',variant===i)
   btn.onclick=()=>{selectMode(i);reset()}
@@ -1762,6 +1766,57 @@ function layout(){
  }selectLane(0)
 }
 const runKey=(i=variant)=>'mj-run-v2-'+i
+function runPreview(r){
+ const n=r.level+1
+ const percent=Math.min(100,Math.floor(100*r.kills/levels[r.level][3]))
+ const left=Math.max(0,Math.ceil(90-r.elapsed))
+ const info=r.variant===1?T('第 '+r.wave+' 波','Wave '+r.wave):
+  r.variant===2?T('剩 '+left+' 秒',left+'s left'):
+  T('第 '+n+' 关','Level '+n)+' · '+percent+'%'
+ return info+' · '+r.score.toLocaleString()+T(' 分',' pts')
+}
+function priorRun(){
+ const old=readLocal(runKey()+'.undo')
+ return validRun(old)&&old.variant===variant?old:null
+}
+function restartRun(){
+ const active=mode==='play'
+ if(active&&!saveRun())return panel(T('保存失败','Save failed'),'',[[T('返回','Back'),closePanel]])
+ const old=active?readRun(variant):checkpoint
+ try{
+  if(old)localStorage.setItem(runKey()+'.undo',JSON.stringify(old))
+ }catch{
+  panel(T('无法保留上一局','Cannot keep previous run'),T('请先释放浏览器存储空间。','Free some browser storage first.'),[[T('返回','Back'),closePanel]])
+  return
+ }
+ if(active){mode='ready';checkpoint=old;reset()}
+ else closePanel()
+ begin()
+}
+function confirmUndo(){
+ const old=priorRun()
+ if(!old)return closePanel()
+ panel(T('撤销重开？','Undo restart?'),'<p>'+modes()[variant]+' · '+runPreview(old)+'</p><p>'+T('恢复上一局会替换本局。此操作仅可使用一次。','Replace this run with the previous one. This can only be done once.')+'</p>',[
+  [T('恢复上一局','Restore previous run'),()=>{
+   if(!validRun(old))return closePanel()
+   try{
+    const key=runKey(),json=JSON.stringify(old)
+    commitSaves([[key,json],[key+'.backup',json],[key+'.undo',null]])
+   }catch{return panel(T('恢复失败','Restore failed'),'',[[T('返回','Back'),closePanel]])}
+   mode='ready';checkpoint=old;runDate=day();resumeRun()
+  }],[T('取消','Cancel'),closePanel]
+ ])
+}
+function commitSaves(entries){
+ const before=entries.map(([key])=>[key,localStorage.getItem(key)])
+ const put=([key,value])=>value===null?localStorage.removeItem(key):localStorage.setItem(key,value)
+ let done=0
+ try{for(const e of entries){put(e);done++}}
+ catch(error){
+  while(done)try{put(before[--done])}catch{}
+  throw error
+ }
+}
 const lastModeKey='mj-last-mode'
 let runDate=day()
 function readRun(i){
@@ -1806,7 +1861,7 @@ function saveAndExit(){
 }
 function clearRun(){
  checkpoint=null
- try{localStorage.removeItem(runKey()+'.backup');localStorage.removeItem(runKey())}catch{}
+ try{localStorage.removeItem(runKey()+'.undo');localStorage.removeItem(runKey()+'.backup');localStorage.removeItem(runKey())}catch{}
 }
 function validRun(data){
  try{
@@ -2291,7 +2346,7 @@ function hud(){
  $('hint').classList.toggle('danger',danger)
  updateCounters()
  $('audio').title=T('声音','Sound');$('pause').title=T('暂停','Pause');$('gear').title=T('设置','Settings')
- document.title=T('秘境弹珠','Mystic Marbles')+' 4.0.2 · '+title()
+ document.title=T('秘境弹珠','Mystic Marbles')+' 4.1.0 · '+title()
  $('audio').textContent=opt.mute?'×':'♫'
  $('start').hidden=mode!=='ready';$('start').textContent=saved?T('重新开始','Restart'):T('开始挑战','Play')
  $('vault').hidden=mode!=='ready';$('vault').textContent=T('收藏','Skins');$('choose').hidden=mode!=='ready';$('choose').textContent=T('选关','Levels')
@@ -2320,7 +2375,8 @@ function pause(){
  if(mode==='end'||modal)return
  if(practice){panel(T('工坊试玩','Playtest'),'',[[T('继续','Resume'),closePanel],[T('编辑轨道','Edit'),()=>{mode='ready';editTrack()}],[T('返回首页','Home'),leaveWorkshop]]);return}
  const actions=[[T('继续','Resume'),closePanel],[T('弹珠图鉴','Marbles'),guideBook]]
- if(mode==='play')actions.push([T('保存并退出','Save & exit'),saveAndExit],[T('重新开始','Restart'),reset])
+ if(mode==='play')actions.push([T('保存并退出','Save & exit'),saveAndExit],[T('重新开始','Restart'),restartRun])
+ if(priorRun())actions.push([T('撤销重开','Undo restart'),confirmUndo])
  actions.push([T('设置','Settings'),settings],[T('本地排行','Scores'),ranks],[T('选关','Levels'),choose])
  const how=opt.tap?T('轻触目标发射，点击炮台换球。','Tap to shoot. Tap the turret to swap.'):T('拖动瞄准，松开发射，滑回炮台取消。','Drag and release. Return to the turret to cancel.')
  panel(mode==='play'?T('已暂停','Paused'):T('玩法说明','How to play'),(variant===1?'':goalList())+'<p>'+T('连续 3 颗同色球即可消除，接口同色会自动回吸。<br>左键发射，右键或空格换球。','Match 3 or more. Same colors pull together across gaps.<br>Click to fire. Right-click or Space to swap.')+'<br>'+how+'</p><p>'+T('◀◀ 倒退　Ⅱ 减速　⊕ 精准　✹ 爆破','◀◀ Rewind　Ⅱ Slow　⊕ Aim　✹ Blast')+'</p>',actions)
@@ -2331,11 +2387,52 @@ function ranks(){
  const note=[progress.daily===day()?T('今日最高 ','Today ')+progress.dailyScore.toLocaleString():'',progress.waves?T('无尽最高波次 ','Best wave ')+progress.waves:''].filter(Boolean).join('　·　')
  panel(T('本地排行','Top scores'),'<div class="columns"><section>'+T('模式最高分','Mode best')+best+'</section><section>'+T('历史前五','Top five')+(history||'<p>—</p>')+'</section></div><p>'+note+'</p>',[[T('返回','Back'),()=>{closePanel();if(!home)pause()}]])
 }
+function restoreMenu(data){
+ const next=campaignData(data.progress)
+ const info=next.best.filter(Boolean).length+' / 50　·　★ '+next.stars.reduce((a,n)=>a+n,0)+' / 150　·　'+next.coins+T(' 金币',' coins')
+ const slots=[]
+ let expired=false
+ if(data.version===3){
+  if(!Array.isArray(data.runs)||data.runs.length!==5)throw Error()
+  data.runs.forEach((r,i)=>{
+   if(r===null)return
+   if(i===3&&r.date!==day()){expired=true;return}
+   if(!validRun(r)||r.variant!==i||typeof r.portrait!=='boolean'||r.shots.some(o=>!validNumber(o.c,5))||i===3&&r.level!==day()%50)throw Error()
+   slots.push(r)
+  })
+ }
+ const row=(id,name,detail,checked=false)=>'<label class="saveRow"><span>'+name+'<small>'+detail+'</small></span><input type="checkbox" id="'+id+'" '+(checked?'checked':'')+'></label>'
+ const rows=slots.map(r=>row('import'+r.variant,modes()[r.variant],runPreview(r))).join('')
+ const note=T('仅替换勾选项。未勾选的本机存档会保留。','Only checked items will replace local data.')
+ panel(T('确认恢复？','Restore?'),'<p>'+note+'</p>'+row('importProfile',T('长期进度、金币和设置','Progress, coins & settings'),info,!slots.length)+rows+
+  (expired?'<p>'+T('已跳过过期的每日挑战。','Expired daily challenge skipped.')+'</p>':'')+'<p id="importNote"></p>',[
+  [T('取消','Cancel'),()=>backupMenu()],
+  [T('恢复存档','Restore'),()=>{
+   const profile=$('importProfile').checked
+   const selected=slots.filter(r=>$('import'+r.variant).checked)
+   if(!profile&&!selected.length){$('importNote').textContent=T('请至少选择一项。','Select at least one item.');return}
+   const ranks=highScores(data.records),prefs={...opt,...preferences(data.settings)}
+   const changes=profile?[['mj-campaign',next],['mj-campaign.backup',next],['mj-ranks',ranks],['mj-options',prefs]].map(([k,v])=>[k,JSON.stringify(v)]):[]
+   for(const r of selected){
+    if(!validRun(r))return backupMenu(T('每日挑战已过期，请重新导入。','Daily challenge expired. Import again.'))
+    const k=runKey(r.variant),json=JSON.stringify(r)
+    changes.push([k,json],[k+'.backup',json],[k+'.undo',null])
+   }
+   try{commitSaves(changes)}catch{return backupMenu(T('浏览器未能写入。','Unable to save.'))}
+   if(profile){progress=next;records=ranks;Object.assign(opt,prefs);skin=progress.skin}
+   selectMode(selected.length===1?selected[0].variant:variant)
+   reset();backupMenu(T('已恢复存档。','Backup restored.'))
+  }]
+ ])
+}
 function backupMenu(message=''){
- const contents=T('备份包含通关星级、纪录、金币、皮肤和设置。各模式的对局分开保存在此浏览器，不随备份导出。','Backups contain stars, scores, coins, skins and settings. Each mode’s run stays in this browser.')
- panel(T('存档管理','Backups'),'<p>'+contents+'</p><p>'+message+'</p>',[
+ const slots=modes().map((_,i)=>readRun(i))
+ const count=slots.filter(Boolean).length
+ const contents=T('默认导出长期进度、金币、皮肤和设置。换设备续玩请勾选下方对局。','Export progress, coins, skins and settings. Include runs to continue on another device.')
+ const option=count?'<label class="saveRow">'+T('包含未完成对局（'+count+'）','Include saved runs ('+count+')')+'<input type="checkbox" id="withRuns"></label>':''
+ panel(T('存档管理','Backups'),'<p>'+contents+'</p>'+option+'<p>'+message+'</p>',[
   [T('导出存档','Export'),()=>{
-   const json=JSON.stringify({game:'MysticMarbles',version:2,progress,records,settings:opt})
+   const json=JSON.stringify({game:'MysticMarbles',version:$('withRuns')?.checked?3:2,progress,records,settings:opt,runs:$('withRuns')?.checked?slots:undefined})
    const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
    const a=document.createElement('a');a.download='MysticMarbles-'+day()+'.json';a.href=url;a.click()
    setTimeout(()=>URL.revokeObjectURL(url),30000)
@@ -2346,33 +2443,15 @@ function backupMenu(message=''){
     if(!file.files.length)return
     try{
      const f=file.files[0]
-     if(f.size>128000)throw Error()
+     if(f.size>4194304)throw Error()
      const data=JSON.parse(await f.text())
-     if(data.game!=='MysticMarbles'||![1,2].includes(data.version)||!Array.isArray(data.progress?.stars)||!Array.isArray(data.progress?.best)||!Array.isArray(data.records))throw Error()
-     const next=campaignData(data.progress)
-     const info=next.best.filter(Boolean).length+' / 50　·　★ '+next.stars.reduce((a,n)=>a+n,0)+' / 150　·　'+next.coins+T(' 金币',' coins')
-     panel(T('确认恢复？','Restore?'),'<p>'+info+'</p><p>'+T('将替换当前长期进度、金币和设置。建议先导出原存档。','This replaces progress, coins and settings. Export your current backup first.')+'</p>',[
-      [T('取消','Cancel'),()=>backupMenu()],
-      [T('恢复存档','Restore'),()=>{
-       const keys=['mj-campaign','mj-ranks','mj-options','mj-campaign.backup']
-       const updated=[next,highScores(data.records),{...opt,...preferences(data.settings)},next]
-       let previous=[]
-       try{
-        previous=keys.map(k=>localStorage.getItem(k))
-        keys.forEach((k,i)=>localStorage.setItem(k,JSON.stringify(updated[i])))
-       }catch{
-        try{previous.forEach((v,i)=>v==null?localStorage.removeItem(keys[i]):localStorage.setItem(keys[i],v))}catch{}
-        backupMenu(T('浏览器未能写入。','Unable to save.'));return
-       }
-       progress=next;records=updated[1];Object.assign(opt,updated[2]);skin=progress.skin
-       if(!checkpoint)level=progress.open
-       reset();backupMenu(T('已恢复存档。','Backup restored.'))
-      }]
-     ])
+     if(data.game!=='MysticMarbles'||![1,2,3].includes(data.version)||!Array.isArray(data.progress?.stars)||!Array.isArray(data.progress?.best)||!Array.isArray(data.records))throw Error()
+     restoreMenu(data)
     }catch{backupMenu(T('文件格式不正确，原存档保持不变。','Invalid backup. No changes made.'))}
    }
    file.click()
   }],
+  ...(priorRun()?[[T('撤销重开','Undo restart'),confirmUndo]]:[]),
   [T('返回','Back'),settings]
  ])
 }
@@ -2485,7 +2564,7 @@ let barrel; function setup(){
  $('pause').onclick=pause;$('start').onclick=()=>{
   if(refreshDaily())return
   if(!checkpoint){begin();return}
-  panel(T('开始新的一局？','Start a new game?'),'<p>'+T('仅覆盖「'+modes()[variant]+'」第 '+(checkpoint.level+1)+' 关的局内存档。','This replaces only the '+modes()[variant]+' save on level '+(checkpoint.level+1)+'.')+'</p>',[[T('继续存档','Resume'),resumeRun],[T('开始新局','New game'),()=>{closePanel();begin()}],[T('返回','Back'),closePanel]])
+  panel(T('开始新的一局？','Start a new game?'),'<p>'+T('仅覆盖「'+modes()[variant]+'」第 '+(checkpoint.level+1)+' 关的局内存档。','This replaces only the '+modes()[variant]+' save on level '+(checkpoint.level+1)+'.')+'</p>',[[T('继续存档','Resume'),resumeRun],[T('开始新局','New game'),restartRun],[T('返回','Back'),closePanel]])
  };$('gear').onclick=settings
  $('audio').onclick=()=>{unlock();opt.mute=!opt.mute;if(opt.mute)stopCalls();save();hud()}
  window.onkeydown=e=>{
@@ -2529,7 +2608,3 @@ Promise.all([...worlds,gun,valley,realmArt].map(i=>i.decode())).then(()=>new Pha
 
 
 </script></html>
-
-
-
-
