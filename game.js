@@ -68,9 +68,11 @@ function variations(){
  modes().forEach((name,i)=>{
   const btn=document.createElement('button')
   const best=i===3?(progress.daily===day()?progress.dailyScore:0):progress.modeBest[i]
+  const slot=readRun(i)
+  if(slot)tips[i]=T('可续玩 · 第 '+(slot.level+1)+' 关 · '+slot.score+' 分','Resume · Level '+(slot.level+1)+' · '+slot.score+' pts')
   btn.innerHTML='<span><strong>'+name+'</strong><small>'+tips[i]+'</small></span><em>'+(best?best.toLocaleString()+' '+T('分','pts'):'—')+'</em>'
   btn.classList.toggle('current',variant===i)
-  btn.onclick=()=>{variant=i;if(i===3)level=day()%50;reset()}
+  btn.onclick=()=>{selectMode(i);reset()}
   $('modes').append(btn)
  })
 }
@@ -385,12 +387,39 @@ function layout(){
  }
  }selectLane(0)
 }
-const checkpointKey='mj-in-progress-v1'
+const runKey=(i=variant)=>'mj-run-v2-'+i
+const lastModeKey='mj-last-mode'
+let runDate=day()
+function readRun(i){
+ return loadSafe(runKey(i),data=>validRun(data)&&data.variant===i)||null
+}
+function selectMode(i){
+ variant=i
+ checkpoint=readRun(i)
+ level=checkpoint?.level??(i===3?day()%50:progress.open)
+ try{localStorage.setItem(lastModeKey,String(i))}catch{}
+}
+function initRuns(){
+ const legacy='mj-in-progress-v1'
+ const old=loadSafe(legacy,validRun)
+ const last=readLocal(lastModeKey)
+ if(old)try{
+  const key=runKey(old.variant)
+  if(!readRun(old.variant)){
+   writeSafe(key,old,validRun)
+   const backup=readLocal(legacy+'.backup')
+   if(validRun(backup)&&backup.variant===old.variant)localStorage.setItem(key+'.backup',JSON.stringify(backup))
+  }
+  localStorage.removeItem(legacy+'.backup')
+  localStorage.removeItem(legacy)
+ }catch{}
+ selectMode(validNumber(last,4)?last:old?.variant??0)
+}
 let checkpoint=null,saveAt=0,bestRun=0,fired=0,matched=0,alerted=false
 function saveRun(){
  if(practice||mode!=='play'||lane||!balls.length&&!other.length)return
- const data={boosts:boosts(),level,variant,date:day(),portrait,lengths,balls,other,shots,flight:captureFlight(),score,kills,streak,combo,cur,reserve,angle,cool,back,slow,laser,used,elapsed,wave,bestRun,fired,matched}
- try{writeSafe(checkpointKey,data,validRun)}catch{saveAt=elapsed+2;return false}
+ const data={boosts:boosts(),level,variant,date:runDate,portrait,lengths,balls,other,shots,flight:captureFlight(),score,kills,streak,combo,cur,reserve,angle,cool,back,slow,laser,used,elapsed,wave,bestRun,fired,matched}
+ try{writeSafe(runKey(),data,v=>validRun(v)&&v.variant===variant)}catch{saveAt=elapsed+2;return false}
  saveAt=elapsed+2
  return true
 }
@@ -403,7 +432,7 @@ function saveAndExit(){
 }
 function clearRun(){
  checkpoint=null
- try{localStorage.removeItem(checkpointKey+'.backup');localStorage.removeItem(checkpointKey)}catch{}
+ try{localStorage.removeItem(runKey()+'.backup');localStorage.removeItem(runKey())}catch{}
 }
 function validRun(data){
  try{
@@ -432,10 +461,17 @@ function validRun(data){
  }catch{return false}
 }
 function loadRun(){
- checkpoint=loadSafe(checkpointKey,validRun)||null
- if(checkpoint){level=checkpoint.level;variant=checkpoint.variant}
+ checkpoint=readRun(variant)
+ if(checkpoint)level=checkpoint.level
+ else if(variant===3)level=day()%50
+}
+function refreshDaily(){
+ if(variant!==3||runDate===day())return false
+ selectMode(3);reset()
+ return true
 }
 function resumeRun(){
+ if(refreshDaily())return
  if(!checkpoint)return
  const data=checkpoint
  level=data.level;variant=data.variant;reset()
@@ -453,6 +489,8 @@ function resumeRun(){
  checkpoint=null;begin();saveRun()
 }
 function reset(){
+ if(variant===3&&runDate!==day())level=day()%50
+ runDate=day()
  celebration=null;stopCalls();freshBoosts()
  if(mode==='play'&&!practice)clearRun()
  bestRun=fired=matched=saveAt=0;alerted=false;notice=''
@@ -483,8 +521,8 @@ function ammo(){
 function swap(){if(modal||mode==='end')return;swapTime=.16;[cur,reserve]=[reserve,cur];tone(420,.12,.18,'sine',700);hud()}
 function begin(){
  const replacing=!!checkpoint&&!practice
- goPlay();unlock();mode='play';if(!practice)checkpoint=null
- if(saveRun()&&replacing)try{localStorage.setItem(checkpointKey+'.backup',localStorage.getItem(checkpointKey))}catch{}
+ goPlay();unlock();mode='play';if(!practice){checkpoint=null;try{localStorage.setItem(lastModeKey,String(variant))}catch{}}
+ if(saveRun()&&replacing)try{localStorage.setItem(runKey()+'.backup',localStorage.getItem(runKey()))}catch{}
  hud()
 }
 function shoot(){
@@ -879,7 +917,7 @@ function hud(){
  $('hint').classList.toggle('danger',danger)
  updateCounters()
  $('audio').title=T('声音','Sound');$('pause').title=T('暂停','Pause');$('gear').title=T('设置','Settings')
- document.title=T('秘境弹珠','Mystic Marbles')+' 4.0.1 · '+title()
+ document.title=T('秘境弹珠','Mystic Marbles')+' 4.0.2 · '+title()
  $('audio').textContent=opt.mute?'×':'♫'
  $('start').hidden=mode!=='ready';$('start').textContent=saved?T('重新开始','Restart'):T('开始挑战','Play')
  $('vault').hidden=mode!=='ready';$('vault').textContent=T('收藏','Skins');$('choose').hidden=mode!=='ready';$('choose').textContent=T('选关','Levels')
@@ -920,7 +958,7 @@ function ranks(){
  panel(T('本地排行','Top scores'),'<div class="columns"><section>'+T('模式最高分','Mode best')+best+'</section><section>'+T('历史前五','Top five')+(history||'<p>—</p>')+'</section></div><p>'+note+'</p>',[[T('返回','Back'),()=>{closePanel();if(!home)pause()}]])
 }
 function backupMenu(message=''){
- const contents=T('备份包含通关星级、纪录、金币、皮肤和设置。正在进行的对局只保存在此浏览器。','Backups contain stars, scores, coins, skins and settings. The current run stays in this browser.')
+ const contents=T('备份包含通关星级、纪录、金币、皮肤和设置。各模式的对局分开保存在此浏览器，不随备份导出。','Backups contain stars, scores, coins, skins and settings. Each mode’s run stays in this browser.')
  panel(T('存档管理','Backups'),'<p>'+contents+'</p><p>'+message+'</p>',[
   [T('导出存档','Export'),()=>{
    const json=JSON.stringify({game:'MysticMarbles',version:2,progress,records,settings:opt})
@@ -979,7 +1017,7 @@ function record(){
  records=highScores([...records,score]);save()
  progress.modeBest[variant]=Math.max(progress.modeBest[variant],score)
  if(variant===1)progress.waves=Math.max(progress.waves,wave)
- if(variant===3){
+ if(variant===3&&runDate===day()){
   progress.dailyScore=Math.max(progress.daily===day()?progress.dailyScore:0,score)
   progress.daily=day()
  }
@@ -1010,7 +1048,7 @@ function finish(win){
  actions.push([T('选关','Levels'),()=>{if(!win)record();choose()}])
  if(!win&&!variant&&progress.fails[level]>=2)actions.unshift([T('辅助重试 · 减速 24%','Assist · 24% slower'),()=>{record();reset();assisted=true;begin()}])
  if(!win&&!used&&variant!==2)actions.push([T('模拟奖励广告 · 复活','Simulated ad · Revive'),ad])
- actions.push([T('返回首页','Home'),()=>{if(!win)record();home=true;variant=0;reset()}])
+ actions.push([T('返回首页','Home'),()=>{if(!win)record();home=true;selectMode(0);reset()}])
  const heading=win?(variant?modes()[variant]+T(' · 完成',' · Clear'):progress.best.filter(Boolean).length===50&&level===49?T('五境挑战完成','Campaign complete'):title()+T(' · 通关',' · Clear')):variant===2&&elapsed>=90?T('时间到','Time up'):T('球链已抵达终点','Chain reached the exit')
  const summary=[
  [T('用时','Time'),Math.floor(elapsed)+'s'],
@@ -1034,7 +1072,7 @@ function ad(){
  let timer=setInterval(()=>{if(document.hidden)return;$('timer').textContent=--n;if(n<=0){clearInterval(timer);used=true;mode='play';shots=[];for(let k=0;k<=(dual()?1:0);k++){selectLane(k);if(balls.length){let r=clamp(balls.at(-1).s-L+13,0,balls.at(-1).s);balls.forEach(b=>b.s-=r)}}selectLane(0);slow=5;saveRun();closePanel()}},1000)
 }
 let barrel; function setup(){
- scene=this;ctx=this.game.context;loadRun();setupMenu();reset()
+ scene=this;ctx=this.game.context;initRuns();setupMenu();reset()
  $('resume').onclick=resumeRun
  $('swap').onclick=()=>{unlock();swap()}
  window.addEventListener('pagehide',saveRun)
@@ -1071,8 +1109,9 @@ let barrel; function setup(){
  }}
  el.onpointercancel=()=>{if(editor)editor.held=-1;drag=null}
  $('pause').onclick=pause;$('start').onclick=()=>{
+  if(refreshDaily())return
   if(!checkpoint){begin();return}
-  panel(T('开始新的一局？','Start a new game?'),'<p>'+T('开始后将覆盖第 '+(checkpoint.level+1)+' 关的局内存档。','This replaces the saved run on level '+(checkpoint.level+1)+'.')+'</p>',[[T('继续存档','Resume'),resumeRun],[T('开始新局','New game'),()=>{closePanel();begin()}],[T('返回','Back'),closePanel]])
+  panel(T('开始新的一局？','Start a new game?'),'<p>'+T('仅覆盖「'+modes()[variant]+'」第 '+(checkpoint.level+1)+' 关的局内存档。','This replaces only the '+modes()[variant]+' save on level '+(checkpoint.level+1)+'.')+'</p>',[[T('继续存档','Resume'),resumeRun],[T('开始新局','New game'),()=>{closePanel();begin()}],[T('返回','Back'),closePanel]])
  };$('gear').onclick=settings
  $('audio').onclick=()=>{unlock();opt.mute=!opt.mute;if(opt.mute)stopCalls();save();hud()}
  window.onkeydown=e=>{

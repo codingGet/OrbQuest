@@ -107,7 +107,7 @@ function commonMenu(){
 function setupMenu(){
  hero=gunArt(0)
  $('workshop').onclick=editTrack
- $('fieldBack').onclick=()=>{home=true;variant=0;reset()}
+ $('fieldBack').onclick=()=>{home=true;selectMode(0);reset()}
  $('achieve').onclick=()=>{
  const items=[[progress.stars.some(Boolean),'初战告捷','First win'],[progress.chain>=3,'三连高手','Triple combo'],[progress.chain>=6,'连锁大师','Six in a row'],[progress.waves>=3,'生存专家','Three waves'],[progress.best.filter(Boolean).length===50,'全境探险家','Explorer'],[progress.stars.reduce((s,n)=>s+n,0)===150,'全星收藏家','150 stars']]
  panel(T('成就','Awards'),items.map(([ok,a,b])=>'<p class="'+(ok?'best':'')+'">'+(ok?'★　':'☆　')+T(a,b)+'</p>').join(''),[[T('返回','Back'),closePanel]])

@@ -1,5 +1,5 @@
 const prefix='marbles-'+self.registration.scope+'-'
-const version=prefix+'my04q1h8'
+const version=prefix+'my07e5wx'
 const paths=['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(cache=>cache.addAll(paths.map(s=>new Request(s,{cache:'reload'})))).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

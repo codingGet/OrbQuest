@@ -157,7 +157,7 @@ function showMap(ch,selected){
  previewTrack(peek.querySelector('canvas'),selected)
  const go=document.createElement('button');go.className='gold';go.id='travel';go.textContent=T('前往','Enter')
  go.onclick=()=>{
-  const start=()=>{home=false;enterBoard();level=selected;if(variant===3)variant=0;reset()}
+  const start=()=>{home=false;enterBoard();if(variant===3)selectMode(0);level=selected;reset()}
   if(mode!=='play')return start()
   panel(T('切换关卡','Change level'),T('开始新局前保留当前存档。','Saved until a new game starts.'),[[T('前往','Enter'),()=>{if(saveRun()){mode='ready';loadRun();start()}else saveAndExit()}],[T('返回','Back'),()=>showMap(ch,selected)]])
  }
