@@ -1,0 +1,151 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>秘境弹珠 4.0 · 五境探险</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;background:#10190f;color:#fff2c4;font-family:"Microsoft YaHei",sans-serif;overflow:hidden}
+#box{position:absolute;inset:0;margin:auto;container-type:size}
+canvas{display:block;width:100%;height:100%;cursor:crosshair}
+nav,footer,#shade,.bar,.row{display:flex;align-items:center;justify-content:center}
+nav,footer{position:absolute;left:2%;width:96%;gap:1.2cqw;pointer-events:none}
+nav{top:2%;justify-content:space-between}footer{bottom:2%}
+button,.badge,#panel{border:2px solid #dfab49;background:linear-gradient(#49331d,#21180f);color:#ffedb1;box-shadow:0 3px 0 #271404,0 5px 15px #12090366,inset 0 0 0 2px #553612;border-radius:1em;font:700 max(13px,2.3cqmin) "Microsoft YaHei",sans-serif;padding:.6em 1em}
+button{pointer-events:auto;cursor:pointer}button:hover{filter:brightness(1.18)}button:active{transform:translateY(2px)}
+.gold{background:linear-gradient(#fff093,#ffbb26 62%,#ed8413);border-color:#ffe393;color:#45210b;box-shadow:0 4px #8b440b,0 6px 14px #13070366;font-size:max(16px,2.8cqmin);padding:.55em 1.8em}
+#score{font:bold max(17px,3.3cqmin) Georgia;letter-spacing:.08em;padding:.35em .8em}
+.bar{width:34%;height:max(14px,2.5cqmin);border:2px solid #f9cf71;background:#261f11;border-radius:30px;box-shadow:0 2px 5px #0009;position:relative}
+#fill{position:absolute;left:0;background:linear-gradient(#bdff72,#47bf33,#207b19);height:100%;border-radius:30px}
+.bar b{position:absolute;font-size:max(20px,4.4cqmin);color:#94764c;-webkit-text-stroke:1px #35200c;text-shadow:0 2px 2px #130901}
+.row{gap:8px}nav button{padding:.45em;width:2.6em}
+#shade{position:absolute;inset:0;background:#0a100b8a;backdrop-filter:blur(4px)}
+#panel{width:min(92%,520px);max-height:96%;overflow:auto;touch-action:pan-y;text-align:center;padding:1.3em;background:linear-gradient(145deg,#243c29,#101e17);font-size:clamp(14px,2.25cqmin,19px)}
+h1{font-family:serif;margin:.2em;color:#ffda73}p{font-weight:400;font-size:.9em;line-height:1.65}#panel button{margin:.32em;font-size:1em}
+#panel label{display:flex;align-items:center;justify-content:space-between;margin:.46em 0;font-size:.87em}input{accent-color:#edb13a;width:45%}input[type=checkbox]{width:19px;height:19px}
+[hidden]{display:none!important}#hint{text-align:center;font-size:max(12px,2cqmin)}
+@container (aspect-ratio < 1){footer{flex-direction:column;bottom:3%}.bar{width:30%}#score{padding:.45em}.row{gap:4px}nav button{width:2.3em}#hint{font-size:12px}}
+
+#routes{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:62dvh;overflow:auto;touch-action:pan-y;padding:4px}
+#routes *{touch-action:pan-y}
+#routes button{background-size:cover;color:white;margin:0;padding:.55em .3em;font-size:clamp(12px,2cqmin,16px);text-shadow:0 1px 3px black}
+#routes small{color:#ffe98f}
+@container (aspect-ratio < 1){footer{flex-direction:row;flex-wrap:wrap;gap:6px}#hint{flex-basis:80%}}
+@container (aspect-ratio < 1){footer button{padding:.55em .72em}#start{padding:.5em .8em}} #shelf{display:grid;grid-template-columns:1fr 1fr}#shelf button{padding:.48em .25em;font-size:.84em}button:disabled{opacity:.56}#panel *{touch-action:pan-y}
+@container (aspect-ratio < 1){footer button{padding:.5em}#start{padding:.5em;font-size:14px}}
+@container (height < 400px){footer button,#hint{font-size:11px;padding:.4em .65em}#start{font-size:13px;padding:.4em .8em}}
+
+#streak{position:absolute;left:3%;bottom:3%;font-size:max(13px,2.3cqmin);pointer-events:none;color:#fff289}
+#hint.danger{background:#781f14;border-color:#ffbb7b}
+#resume{background:linear-gradient(#468959,#164533);color:#fffdd6}
+.goals,.metrics{display:grid;gap:.45em;grid-template-columns:repeat(3,1fr);margin:.9em 0}
+.goals span{color:#b9bfb6;font-size:.82em;background:#08140e70;padding:.6em .15em;border-radius:.6em}
+.goals .earned{color:#ffe188;background:#77541469}
+.metrics{grid-template-columns:repeat(4,1fr);font-size:.78em;color:#b9d3c2;font-weight:400}
+.metrics strong{display:block;font-size:1.36em;color:#fff8db;margin-top:.2em}
+.points{font:bold 2.4em Georgia;color:#fff4bf;text-shadow:0 2px 0 #702d0a}
+#panel .row{flex-wrap:wrap}
+@container (aspect-ratio < 1){
+ #streak{bottom:10%;font-size:12px}
+ #resume{order:-2}footer:has(#resume:not([hidden])) #hint{flex-basis:auto}
+ #panel{padding:.8em}
+}
+@container (height < 400px){#panel{padding:.55em}.goals,.metrics{margin:.4em 0}.points{font-size:1.6em}h1{font-size:1.35em}#panel p{margin:.35em 0}}
+footer:has(#resume:not([hidden])) #start{font-size:clamp(13px,2cqmin,17px);padding:.58em .86em;background:linear-gradient(#49331d,#21180f);color:#ffedb1;box-shadow:0 3px #261306}
+#resume{border-color:#fbde83;background:linear-gradient(#428654,#185335);box-shadow:0 3px #0e351e,inset 0 1px #a4da89}
+@container (aspect-ratio < 1){
+ footer:has(#resume:not([hidden])){display:grid;grid-template-columns:auto auto auto auto;bottom:2%;gap:5px}
+ footer:has(#resume:not([hidden])) #hint{grid-column:1/4;grid-row:1}
+ footer:has(#resume:not([hidden])) #resume{grid-column:4;grid-row:1}
+ footer:has(#resume:not([hidden])) button{font-size:12px!important;padding:.5em!important}
+}
+.best{font-size:.9em;color:#92efa2;margin:.4em 0}
+#swap{position:absolute;right:2%;bottom:2%;border-radius:36px;padding:.55em .9em;min-height:42px;min-width:56px}
+#swap span{display:inline-block;width:1.12em;height:1.12em;margin-right:.42em;border-radius:50%;vertical-align:-.15em;box-shadow:inset 2px 2px 3px #fffb,inset -2px -2px 3px #0006}
+#tip{position:absolute;bottom:2.5%;left:50%;transform:translateX(-50%);pointer-events:none;font-size:clamp(12px,2cqmin,18px);white-space:nowrap}
+@container (aspect-ratio < 1){
+ #swap{bottom:3%;font-size:13px;padding:.45em .7em}
+ footer:has(~ #swap:not([hidden])) #hint{max-width:58%;padding:.42em .5em}
+ #streak{bottom:3%;left:2%;padding:.42em .5em;font-size:11px}
+ #tip{bottom:10%}
+}
+@container (height < 390px){#swap{min-height:32px;bottom:1%}}
+.summary{font-size:.85em;color:#eed497;margin:.2em 0 .8em}
+#panel:has(#routes){width:min(95%,680px);padding:.8em 1em}
+#routes{max-height:65cqh;gap:8px}
+#routes button{padding:.62em .78em;text-align:left;box-shadow:inset 0 0 0 1px #ffffff24,0 3px 0 #0003;border:1px solid #b69353;border-radius:12px}
+#routes button.selected{border-color:#ffe484;box-shadow:inset 0 0 0 2px #ffcf57}
+#routes button{position:relative;overflow:hidden;isolation:isolate}
+#routes canvas{position:absolute;z-index:-1;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:10px;pointer-events:none}
+#routes strong{display:flex;gap:.62em;align-items:baseline}
+#routes i{font:700 1.05em Georgia;color:#ffdf87}
+#routes small{display:flex;align-items:center;justify-content:space-between;color:#fff5dc;line-height:1.45}
+#routes small span{letter-spacing:.09em;color:#ffdb61;font-size:1.22em}
+@container (width < 480px){
+ #panel:has(#routes){padding:.65em .4em}
+ #routes{gap:5px;max-height:63cqh}
+ #routes button{padding:.6em .48em;font-size:12px}
+ #routes strong{gap:.38em}
+}
+@container (height < 450px){
+ #routes{grid-template-columns:repeat(3,1fr);max-height:55cqh}
+ #routes button{font-size:12px}
+}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:.8em;margin:1em 0}
+.columns section{background:#09181185;padding:1em .8em;border-radius:.8em;font-size:.88em}
+.columns section div{display:flex;justify-content:space-between;align-items:center;margin:.7em 0;padding-top:.6em;border-top:1px solid #ffeeb01c}
+.columns section span{font-size:.86em;color:#dfebd6}
+#panel:has(#shelf){width:min(94%,720px);padding:.85em}
+#shelf{grid-template-columns:repeat(4,1fr);gap:.55em;max-height:57cqh;overflow:auto;padding:5px}
+#shelf button{display:flex;align-items:center;justify-content:center;flex-direction:column;margin:0;font-size:.84em;gap:.24em;border:1px solid #a98152;background:linear-gradient(#324937,#17271e);box-shadow:0 2px 2px #0004}
+#shelf button[data-active=true]{border:2px solid #ffe584;background:linear-gradient(#586f33,#314824)}
+#shelf canvas{width:4.5em;height:4.5em;cursor:inherit}
+#shelf small{color:#ffda7c;font-size:.85em}
+#shelf button:disabled{opacity:.83;cursor:default}
+@container (width < 540px){#shelf{grid-template-columns:repeat(3,1fr);gap:.4em}#shelf canvas{width:3.5em;height:3.5em}#shelf button{font-size:11px}.columns{gap:.32em}.columns section{padding:.5em}}
+#modes{display:grid;gap:.45em;margin:.85em 0}
+#modes button{margin:0;display:flex;align-items:center;justify-content:space-between;background:#102017a8;border:1px solid #a68551;text-align:left;box-shadow:0 2px 2px #0003;border-radius:12px}
+#modes small{display:block;color:#c5d5b8;font-size:.8em;font-weight:400;margin-top:.2em}
+#modes .current{background:#355735;border-color:#f9d774}
+#modes em{font:700 1em Georgia;color:#ffdc77;margin-left:.5em;white-space:nowrap}
+@container (height < 450px){#modes{grid-template-columns:1fr 1fr}#modes button{font-size:12px;padding:.55em}#modes em{font-size:.88em}}
+#box.vertical{background:linear-gradient(#1e3425,#0e1911);border-radius:12px}
+.vertical footer,.vertical footer:has(#resume:not([hidden])){bottom:11px;gap:6px}
+.vertical footer button{padding:.45em .55em;font-size:12px}
+.vertical #swap,.vertical #streak{bottom:25px}
+.vertical #tip{bottom:55px;font-size:11px}
+.vertical #hint{padding:.45em .6em}
+.vertical #tip:not([hidden])~#streak{bottom:12px}
+.vertical footer:has(~ #tip:not([hidden])){bottom:12px}
+.vertical:has(#tip:not([hidden])) #swap{bottom:9px}
+.vertical nav{top:5px}
+.vertical nav button{padding:.35em .2em}
+@container (width < 305px){
+ .vertical footer button,.vertical footer:has(#resume:not([hidden])) button,.vertical #start,.vertical #hint{font-size:11px!important;padding:.42em .35em!important}
+ .vertical footer{gap:3px}
+ .vertical #score{font-size:14px}
+ .vertical .bar{width:25%}
+ .vertical #streak{font-size:10px;padding:.35em}
+}
+#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse,#23422c,#0e1711);font-size:18px;color:#ffe39b}
+#loading strong{display:block;font:bold 38px serif;margin-bottom:14px}
+#loading small{color:#f6edcf}
+</style>
+<link rel="stylesheet" href="v2.css">
+<div id="loading" role="status"><strong>秘境弹珠</strong><small>正在加载场景…</small></div>
+<div id="box" hidden><div id="stage"></div>
+<nav><span id="wallet"></span><span class="badge" id="score">000000</span><div class="bar"><i id="fill"></i><b style="left:22%">★</b><b style="left:55%">★</b><b style="left:90%">★</b></div><div class="row"><button id="audio">♫</button><button id="pause">Ⅱ</button><button id="gear">⚙</button></div></nav>
+<div id="branding" hidden><div id="titleText"></div><div id="subtitle"></div></div>
+<div id="heat" hidden><i id="heatFill"></i><span id="heatText"></span></div>
+<footer><span class="badge" id="hint"></span><button hidden id="resume"></button><button id="choose"></button><button id="mode"></button><button class="gold" id="start"></button></footer>
+<div id="homebar" hidden>
+<button><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zm0 2H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-5 1h10"/></svg><span id="achieve"></span></button>
+<button><svg viewBox="0 0 24 24"><path d="M2 8h20v4H2zm2 4v9h16v-9M12 8v13m0-13C1 8 5-2 12 8c11 0 7-10 0 0"/></svg><span id="daily"></span></button>
+<button><svg viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 12zm0 0h20M7 3l5 18L17 3"/></svg><span id="vault"></span></button>
+<button><svg viewBox="0 0 24 24"><path d="M2 21v-9h6v9zm7 0V3h6v18zm7 0V8h6v13z"/></svg><span id="leaders"></span></button>
+<button><svg viewBox="0 0 24 24"><path d="M4 16l13-13 4 4L8 20l-5 1zm10-10 4 4M4 16l4 4"/></svg><span id="workshop"></span></button>
+</div>
+<button id="fieldBack" hidden>⌂</button><div id="tools" hidden></div>
+<button id="swap" hidden><span></span><b></b></button>
+<span id="tip" hidden class="badge"></span><span id="streak" hidden class="badge"></span><div id="shade" hidden><div id="panel"></div></div></div>
+<script src="node_modules/phaser/dist/phaser.min.js"></script><script src="v2.js"></script><script src="v3.js"></script><script src="v4.js"></script><script src="game.js"></script></html>
+
+
+
+
