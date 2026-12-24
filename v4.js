@@ -162,6 +162,8 @@ function showMap(ch,selected){
   panel(T('切换关卡','Change level'),T('开始新局前保留当前存档。','Saved until a new game starts.'),[[T('前往','Enter'),()=>{if(saveRun()){mode='ready';loadRun();start()}else saveAndExit()}],[T('返回','Back'),()=>showMap(ch,selected)]])
  }
  peek.append(go)
+ $('journey').dataset.selected=selected
+ if(phoneUI&&portrait)scrollMap(ch,selected)
 }
 function previewTrack(cv,j){
  const c=cv.getContext('2d')

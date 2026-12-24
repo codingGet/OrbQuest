@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),{sin,cos,PI,hypot,random}=Math, TAU=PI*2
 const bg=new Image(),gun=new Image()
 bg.src="forest.png"; gun.src="cannon.png"
-const opt={thumb:false,leftHand:false,autoFX:true,voice:false,chineseVoice:false,guide:true,music:22,sound:55,shake:true,marks:false,english:false,tap:false,quality:true,sensitivity:100,mute:false}
+const opt={haptics:false,thumb:false,leftHand:false,autoFX:true,voice:false,chineseVoice:false,guide:true,music:22,sound:55,shake:true,marks:false,english:false,tap:false,quality:true,sensitivity:100,mute:false}
 let records=[]
 function readLocal(key){
  try{return JSON.parse(localStorage.getItem(key))}catch{return null}
@@ -70,7 +70,7 @@ function variations(){
   const best=i===3?(progress.daily===day()?progress.dailyScore:0):progress.modeBest[i]
   const slot=readRun(i)
   if(slot)tips[i]=T('可续玩 · ','Resume · ')+runPreview(slot)
-  btn.innerHTML='<span><strong>'+name+'</strong><small>'+tips[i]+'</small></span><em>'+(best?best.toLocaleString()+' '+T('分','pts'):'—')+'</em>'
+  btn.innerHTML=modeBadge(i)+'<span><strong>'+name+'</strong><small>'+tips[i]+'</small></span><em>'+T('最高','Best')+'<br>'+(best?best.toLocaleString()+' '+T('分','pts'):'—')+'</em>'
   btn.classList.toggle('current',variant===i)
   btn.onclick=()=>{selectMode(i);reset()}
   $('modes').append(btn)
@@ -473,7 +473,7 @@ function initRuns(){
 let checkpoint=null,saveAt=0,bestRun=0,fired=0,matched=0,alerted=false
 function saveRun(){
  if(practice||mode!=='play'||lane||!balls.length&&!other.length)return
- const data={boosts:boosts(),level,variant,date:runDate,portrait,lengths,balls,other,shots,flight:captureFlight(),score,kills,streak,combo,cur,reserve,angle,cool,back,slow,laser,used,elapsed,wave,bestRun,fired,matched}
+ const data={savedAt:Date.now(),boosts:boosts(),level,variant,date:runDate,portrait,lengths,balls,other,shots,flight:captureFlight(),score,kills,streak,combo,cur,reserve,angle,cool,back,slow,laser,used,elapsed,wave,bestRun,fired,matched}
  try{writeSafe(runKey(),data,v=>validRun(v)&&v.variant===variant)}catch{saveAt=elapsed+2;return false}
  saveAt=elapsed+2
  return true
@@ -544,6 +544,7 @@ function resumeRun(){
  checkpoint=null;begin();saveRun()
 }
 function reset(){
+ stopLesson();$('rewards').replaceChildren()
  cancelPad()
  if(variant===3&&runDate!==day())level=day()%50
  runDate=day()
@@ -578,6 +579,7 @@ function swap(){if(modal||mode==='end')return;swapTime=.16;[cur,reserve]=[reserv
 function begin(){
  const replacing=!!checkpoint&&!practice
  goPlay();unlock();mode='play';if(!practice){checkpoint=null;try{localStorage.setItem(lastModeKey,String(variant))}catch{}}
+ beginLesson()
  if(saveRun()&&replacing)try{localStorage.setItem(runKey()+'.backup',localStorage.getItem(runKey()))}catch{}
  hud()
 }
@@ -654,6 +656,7 @@ function match(i,m=1,gap=false,shifted=null,pierce=false){
  const link={count:n+(validNumber(parent?.count)?parent.count:0),points:bonus+(validNumber(parent?.points)?parent.points:0)}
  if(m>1)linkStats={...link,depth:m,until:elapsed+1.65}
  sizeBurst(p,n,m)
+ linkReward(p,m,blasts>0)
  function survivors(chain){
   const keep=[]
   let removed=false
@@ -842,6 +845,7 @@ function draw(dt){
  if(target)limit=Math.min(limit,target.d+95)
  for(let k=0;k<=(dual()?1:0);k++){selectLane(k)
  let end=point(L)
+ exitWarning(c,end,L-(balls.at(-1)?.s??0))
  if(balls.at(-1)?.s>L-7){
  c.save();c.strokeStyle="#ffdb77";c.lineWidth=4;c.setLineDash([5,9]);c.beginPath();for(let s=L-7;s<L;s+=.12){const q=point(s);c.lineTo(q.x,q.y)}c.stroke();c.restore()
   c.save();c.strokeStyle='#ff6242';c.lineWidth=5;c.globalAlpha=.7+.25*sin(time*6)
@@ -944,6 +948,7 @@ function drawVictory(c){
   }
   c.restore()
  }
+ finale(c,t)
  label(T('清场 +500','CLEAR +500'),X,Y+154-24*expand,38,'#fff5b2')
  for(let i=0;i<celebration.stars;i++){
   let u=clamp((t-.14*i)*5,0,1)
@@ -986,7 +991,7 @@ function hud(){
  $('hint').classList.toggle('danger',danger)
  updateCounters()
  $('audio').title=T('声音','Sound');$('pause').title=T('暂停','Pause');$('gear').title=T('设置','Settings')
- document.title=T('秘境弹珠','Mystic Marbles')+' 4.2.0 · '+title()
+ document.title=T('秘境弹珠','Mystic Marbles')+' 4.3.0 · '+title()
  $('audio').textContent=opt.mute?'×':'♫'
  $('start').hidden=mode!=='ready';$('start').textContent=saved?T('重新开始','Restart'):T('开始挑战','Play')
  $('vault').hidden=mode!=='ready';$('vault').textContent=T('收藏','Skins');$('choose').hidden=mode!=='ready';$('choose').textContent=T('选关','Levels')
@@ -996,6 +1001,7 @@ function hud(){
 }
 
 function panel(title,body,actions){
+ stopLesson();$('rewards').replaceChildren();$('panel').scrollTop=0
  if(mode==='play')saveRun();stopCalls();modal=title;drag=null;cancelPad();shake=0;kick=0;$('shade').hidden=false
  $('panel').innerHTML='<h1>'+title+'</h1>'+body
  actions.forEach(([name,fn],i)=>{let b=document.createElement('button');b.textContent=name;b.className=i?'':'gold';b.onclick=fn;$('panel').append(b)})
@@ -1070,7 +1076,7 @@ function backupMenu(message=''){
  const count=slots.filter(Boolean).length
  const contents=T('默认导出长期进度、金币、皮肤和设置。换设备续玩请勾选下方对局。','Export progress, coins, skins and settings. Include runs to continue on another device.')
  const option=count?'<label class="saveRow">'+T('包含未完成对局（'+count+'）','Include saved runs ('+count+')')+'<input type="checkbox" id="withRuns"></label>':''
- panel(T('存档管理','Backups'),'<p>'+contents+'</p>'+option+'<p>'+message+'</p>',[
+ panel(T('存档管理','Backups'),'<div id="slotList"></div><p>'+contents+'</p>'+option+'<p>'+message+'</p>',[
   [T('导出存档','Export'),()=>{
    const json=JSON.stringify({game:'MysticMarbles',version:$('withRuns')?.checked?3:2,progress,records,settings:opt,runs:$('withRuns')?.checked?slots:undefined})
    const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
@@ -1094,20 +1100,19 @@ function backupMenu(message=''){
   ...(priorRun()?[[T('撤销重开','Undo restart'),confirmUndo]]:[]),
   [T('返回','Back'),settings]
  ])
+ fillSaves(slots)
 }
 function settings(){
  let keys=['music','sound','sensitivity','tap','marks','quality','shake','guide','autoFX','voice','english']
  let names=T(['音乐','音效','拖动灵敏度','触屏点击即发射','色盲辅助','高画质粒子','消除光晕','目标提示','自动调节特效','英文连击语音','English'],['Music','Sound','Drag sensitivity','Tap to fire','Color symbols','High FX','Pop glow','Target marker','Adaptive effects','Combo voice','English'])
  if(phoneUI){
+  if(canBuzz){keys.push('haptics');names.push(T('分级震动','Haptic feedback'))}
   keys.splice(3,0,'thumb','leftHand')
   names.splice(3,0,T('单手滑动瞄准','One-handed aim'),T('换球键放左侧','Swap on left'))
  }
  panel(T('设置','Settings'),keys.map((k,i)=>'<label>'+names[i]+'<input id="'+k+'" '+(i<3?'type="range" min="'+(i===2?50:0)+'" max="'+(i===2?150:100)+'" value="'+opt[k]+'"':'type="checkbox" '+(opt[k]?'checked':''))+'></label>').join(''),[[T('完成','Done'),closePanel],[T('全屏切换','Fullscreen'),async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{panel(T('无法全屏','Fullscreen unavailable'),T('请使用浏览器的全屏菜单。','Use the browser fullscreen menu.'),[[T('返回','Back'),settings]])}}]])
- keys.forEach((k,i)=>$(k).oninput=e=>{opt[k]=i<3?+e.target.value:e.target.checked;save();if(k==='english')settings()})
- voiceSettings()
- if(mode==='ready'){
-  const btn=document.createElement('button');btn.textContent=T('存档管理','Backups');btn.onclick=()=>backupMenu();$('panel').append(btn)
- }
+ keys.forEach((k,i)=>$(k).oninput=e=>{opt[k]=i<3?+e.target.value:e.target.checked;save();if(k==='haptics'&&opt.haptics)pulseFeedback(2,false);if(k==='english')settings()})
+ voiceSettings();arrangeSettings()
 }
 function record(){
  if(!score)return
@@ -1121,6 +1126,7 @@ function record(){
  storeProgress()
 }
 function finish(win){
+ stopLesson()
  const previous=progress.best[level]||0
  if(practice){
  mode='end';shots=[];panel(T('试玩结束','Playtest complete'),'<p>'+score+'</p>',[[T('继续编辑','Edit'),editTrack],[T('返回首页','Home'),leaveWorkshop]]);return
@@ -1160,7 +1166,7 @@ function finish(win){
  (win?'<p>'+T('清场 +500　·　金币 +','Clear +500　·　Coins +')+(stars*10+bonusCoins)+'</p>':'')+(heatBank?'<p>'+T('其中狂热奖励 +','Includes Fever bonus +')+heatBank+'</p>':'')
  if(win&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   fx=fx.filter(f=>!f.banner)
-  celebration={start:performance.now(),heading,results,actions,stars,rung:0}
+  celebration={start:performance.now(),heading,results,actions,stars,reward:stars*10+bonusCoins,rung:0}
  }else panel(heading,results,actions)
 }
 function ad(){
@@ -1256,7 +1262,7 @@ let barrel; function setup(){
  if(e.key==='Escape'){if(modal&&mode!=='end')closePanel();else pause()}
  if(e.code==='Space'&&!modal&&!home){e.preventDefault();if(!e.repeat)swap()}
  }
- window.onresize=()=>{cancelPad();if(mode==='play'&&!modal&&portrait!==(innerHeight>innerWidth))pause();layout()}
+ window.onresize=()=>{const selected=$('journey')?.dataset.selected;cancelPad();if(mode==='play'&&!modal&&portrait!==(innerHeight>innerWidth))pause();layout();if(selected!=null&&modal)showMap(realm(+selected),+selected)}
  document.onvisibilitychange=()=>{if(document.hidden&&mode==='play')pause()}
  this.game.events.on('postrender',()=>{
  if($('box').hidden){$('box').hidden=false;$('loading').hidden=true}
@@ -1277,15 +1283,7 @@ let barrel; function setup(){
  if(!modal&&time>(this.nextHUD||0)){hud();this.nextHUD=time+.1}
  })
 }
-Promise.all([...worlds,gun,valley,realmArt].map(i=>i.decode())).then(()=>new Phaser.Game({type:Phaser.CANVAS,parent:'stage',width:1200,height:800,banner:false,fps:{target:60,smoothStep:true},audio:{noAudio:true},input:{mouse:false,touch:false,keyboard:false},scene:{create:setup}})).catch(()=>{
+loadWorlds().then(()=>new Phaser.Game({type:Phaser.CANVAS,parent:'stage',width:1200,height:800,banner:false,fps:{target:60,smoothStep:true},audio:{noAudio:true},input:{mouse:false,touch:false,keyboard:false},scene:{create:setup}})).catch(()=>{
  $('loading').innerHTML='<strong>场景加载失败</strong><button>重新加载</button>'
  $('loading').querySelector('button').onclick=()=>location.reload()
 })
-
-
-
-
-
-
-
-

@@ -105,6 +105,7 @@ function drawHome(c){
  shadow.addColorStop(0,'#041b19ae');shadow.addColorStop(.32,'#061f2208');shadow.addColorStop(.74,'#031e20da');shadow.addColorStop(1,'#021a19')
  }else{shadow.addColorStop(0,'#03171338');shadow.addColorStop(.37,'#061d1e59');shadow.addColorStop(.67,'#03151a00')}
  c.fillStyle=shadow;c.fillRect(0,0,W,H)
+ cascade(c,t)
  for(let i=0;i<(reduced()?8:44);i++){
   c.globalAlpha=.31+.26*sin(t*1.5+i);disc(c,(i*251+t*6)%W,(H*4-i*37-t*12)%H,1.5+i%3,'#ffe987')
  }
@@ -412,7 +413,7 @@ function tutorial(c){
   const p=point(b.s);c.beginPath();c.arc(p.x,p.y,25+2*sin(5*time),0,TAU);c.stroke()
  }
  c.restore()
- label(T('瞄准亮圈，凑齐三颗','Aim at the pair to match 3'),X,Y-110,24)
+ if($('lesson').hidden)label(T('瞄准亮圈，凑齐三颗','Aim at the pair to match 3'),X,Y-110,24)
 }
 function fold(c){
  c.save()
@@ -536,7 +537,8 @@ function popText(c,f){
   c.scale(scale,scale)
  }
  if(chain){
-  const size=Math.min(54,34+4*f.depth)
+  const size=Math.min(67,40+5*f.depth)
+  if(!reduced()&&opt.shake){c.shadowColor="#ffac20";c.shadowBlur=16*(1-u);c.save();c.globalAlpha*=Math.max(0,1-u*3);c.translate(0,-size*.35);for(let j=0;j<18;j++){c.rotate(TAU/18);c.fillStyle="#ffce58";c.fillRect(size+u*144,-2,size*.46,4)}c.restore()}
   const g=c.createLinearGradient(0,-size,0,5)
   g.addColorStop(0,'#ffffff');g.addColorStop(.48,'#fff399')
   g.addColorStop(1,f.depth>=4?'#ff7138':'#ffb322')

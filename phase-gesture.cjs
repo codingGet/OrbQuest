@@ -1,0 +1,28 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome'})
+ try{
+ const p=await b.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844},offline:true})
+ p.setDefaultTimeout(10000)
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/秘境弹珠.html').href)
+ await p.waitForSelector('#start')
+ assert.deepEqual(await p.evaluate(()=>[$('loadProgress').value,$('loadStatus').textContent]),[1,'离线启动  100%'])
+ await p.tap('#choose')
+ const touch=await p.context().newCDPSession(p)
+ const drag=async (type,x,y)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]})
+ await drag('touchStart',120,470)
+ for(let i=1;i<=12;i++){await drag('touchMove',120,470-i*16);await p.waitForTimeout(25)}
+ await drag('touchEnd')
+ await p.waitForFunction(()=>$('atlas').scrollTop>120)
+ console.log('Native touch scrolling and offline startup progress OK')
+ await p.getByText('返回',{exact:true}).tap();await p.tap('#gear')
+ await p.waitForTimeout(480);const h=await p.locator('#panel h1').boundingBox()
+ await drag('touchStart',150,h.y+5);await drag('touchMove',150,h.y+89);await drag('touchEnd')
+ await p.waitForFunction(()=>$('shade').hidden)
+ console.log('Swipe down to dismiss settings OK')
+ await p.waitForTimeout(400);await p.tap('#start');await p.waitForSelector('#lesson')
+ await p.waitForFunction(()=>$('lesson').dataset.step==='2')
+ await p.waitForFunction(()=>$('lesson').hidden)
+ console.log('All lesson stages OK')
+ }finally{await b.close()}
+})()
