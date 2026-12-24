@@ -1,6 +1,6 @@
 # 秘境弹珠 · OrbQuest
 
-**[在线试玩](https://codingget.github.io/OrbQuest/)**　·　4.1.1　·　50 关　·　8 种主题　·　5 种模式
+**[在线试玩](https://codingget.github.io/OrbQuest/)**　·　4.2.0　·　50 关　·　8 种主题　·　5 种模式
 
 瞄准滚动的球链，发射弹珠。相邻的同色球达到三颗就会消除。试着先清掉夹在两组同色球之间的短段，让两端回吸，触发连锁。
 
@@ -9,6 +9,12 @@
 | 瞄准和发射 | 移动鼠标，左键发射 | 拖动瞄准，松手发射 |
 | 交换弹珠 | 右键或空格 | 点炮台或换球按钮 |
 | 暂停 | Esc 或暂停按钮 | 点暂停按钮 |
+
+## 手机操作
+
+在设置中开启「单手滑动瞄准」，横滑底部瞄准条旋转炮台，松开发射。向上滑出瞄准条再松手可取消发射。直接在轨道上瞄准的操作仍然可用。
+
+开启「换球键放左侧」可将备用球移到左手边。开启「目标提示」后，虚线圈内的半透明球表示当前方向的预计接触位置。球链在移动，实际命中位置可能变化。
 
 ## 选择模式和续玩
 
@@ -38,7 +44,7 @@
 
 ## 添加到手机主屏幕
 
-用手机打开[游戏首页](https://codingget.github.io/OrbQuest/)，点顶部「添加到主屏幕」。支持直接安装时，确认浏览器弹出的安装提示即可。
+用手机打开[游戏首页](https://codingget.github.io/OrbQuest/)，点顶部的手机加号图标（添加到主屏幕）。支持直接安装时，确认浏览器弹出的安装提示即可。
 
 - **iPhone / iPad** 在 Safari 的分享菜单选择「添加到主屏幕」，如有「作为网页 App 打开」选项，请开启后点「添加」。
 - **Android** 如未弹出安装提示，在 Chrome 菜单选择「添加到主屏幕」或「安装应用」。如果只提供快捷方式，可选择「创建快捷方式」。
@@ -61,10 +67,13 @@ node pwa-build.cjs
 node transfer-test.cjs
 node pwa-test.cjs
 node mobile-install-test.cjs
+node mobile-ui-test.cjs
+node guide-test.cjs
 ```
 
 - `build.cjs` 将 Phaser、脚本、样式和素材打包成单文件 `秘境弹珠.html`。
 - `pwa-build.cjs` 生成 `PWA/` 下的页面、应用清单、图标和离线缓存脚本。
 - `transfer-test.cjs` 模拟两台设备，检查选择性导入和两种撤销入口。`pwa-test.cjs` 验证离线重载与续玩。`mobile-install-test.cjs` 模拟移动端安装交互和横竖屏布局。
+- `mobile-ui-test.cjs` 验证单手瞄准、取消发射与左右手布局。`guide-test.cjs` 检查瞄准提示和屏幕安全区域。
 
 GitHub Pages 使用 `main` 分支的 `/docs` 目录。更新时将 `PWA/` 内的文件复制到 `docs/`，保留 `.nojekyll`，与源码一起提交。

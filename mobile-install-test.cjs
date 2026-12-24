@@ -22,10 +22,10 @@ const server=http.createServer((req,res)=>{
  await p.goto(url);await p.waitForSelector('#start')
  if(kind==='standalone'||kind==='desktop'){assert.equal(await p.isVisible('#shortcut'),false);continue}
  for(const [width,height] of [[320,568],[390,844],[844,390],[390,844]]){
-  await p.setViewportSize({width,height});await p.waitForFunction(()=>{const rect=document.getElementById('box').getBoundingClientRect();return rect.top>=-1&&rect.left>=-1&&Math.abs(rect.width-Math.min(innerWidth,innerWidth>innerHeight?innerHeight*1.5:(innerHeight-94)*760/1200))<2})
+  await p.setViewportSize({width,height});await p.waitForFunction(()=>{const rect=document.getElementById('box').getBoundingClientRect();return rect.top>=-1&&rect.left>=-1&&Math.abs(rect.width-Math.min(innerWidth,innerWidth>innerHeight?innerHeight*1.5:innerWidth))<2})
   const {x,y,width:w,height:h}=await p.locator('#shortcut').boundingBox()
   const r=await p.locator('#audio').boundingBox()
-  assert(x>0&&x+w<=r.x+1&&y>=0&&y+h<height)
+  assert.equal(await p.getAttribute('#shortcut','aria-label'),'添加到主屏幕');assert(x>0&&x+w<=r.x+1&&y>=0&&y+h<height)
  }
  await p.tap('#shortcut')
  assert.match(await p.innerText('.installSteps'),kind==='ios'?/Safari/:/Chrome/)

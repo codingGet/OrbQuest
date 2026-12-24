@@ -137,6 +137,10 @@ function commonMenu(){
  $('branding').hidden=!home
  $('homebar').hidden=!home
  $('shortcut').hidden=!home||!showShortcut()
+ if(phoneUI&&home){
+  const name=T('添加到主屏幕','Add to Home Screen')
+  $('shortcut').setAttribute('aria-label',name);$('shortcut').title=name
+ }
  $('heat').hidden=mode!=='play'
  $('fieldBack').hidden=home||mode!=='ready'
  if(home){
@@ -165,6 +169,12 @@ function commonMenu(){
 }
 function setupMenu(){
  $('shortcut').onclick=addShortcut
+ if(phoneUI){
+  document.body.classList.add('mobile')
+  document.body.style.setProperty('--scenery','url("'+valley.src+'")')
+  $('shortcut').setAttribute('aria-label',T('添加到主屏幕','Add to Home Screen'))
+ }
+ setupAimPad()
  hero=gunArt(0)
  $('workshop').onclick=editTrack
  $('fieldBack').onclick=()=>{home=true;selectMode(0);reset()}

@@ -131,3 +131,89 @@ html,body{width:100%;height:100%;background-color:#061414}
 .installSteps li{padding-left:.25em;margin:.6em 0}
 .installSteps li::marker{font-weight:bold;color:#ffcc60}
 #appLink{display:block;width:100%;font-size:14px;background:#091e1a;border:1px solid #9a8959;border-radius:9px;padding:.7em;color:#ffeaac;user-select:text;-webkit-user-select:text}
+
+/* Handheld layout. Keep the playfield at the same aspect ratio as the physics canvas. */
+body.mobile{background:linear-gradient(#051f22ad,#062a2480 40%,#041e1df0),var(--scenery) 72% center/cover no-repeat}
+.mobile #box.vertical{width:calc(100% - var(--safe-l) - var(--safe-r))!important;height:calc(100% - var(--safe-t) - var(--safe-b))!important;border-radius:0;background:none}
+.mobile #box.vertical #stage{position:absolute;top:50%;left:50%;width:min(100cqw,calc((100cqh - 94px)*.633333));transform:translate(-50%,-50%);aspect-ratio:760/1200}
+.mobile #box.vertical #stage canvas{width:100%!important;height:100%!important}
+.mobile #box.vertical.home #stage{top:36.5%;width:min(100cqw,62cqh);transform:translate(-50%,-41.5%);mask-image:linear-gradient(transparent,#000 20%,#000 62%,transparent 88%);pointer-events:none}
+.mobile #box.vertical.home{background:linear-gradient(#031d1cc4,transparent 34%,#031b1a22 46%,#032221f5 84%)}
+.mobile .vertical.home nav{top:1.6%}
+.mobile .vertical.home #branding{top:max(54px,9.3%);filter:drop-shadow(0 2px 6px #001618)}
+.mobile .vertical.home #titleText{font-size:min(12cqw,6.4cqh)}
+.mobile .vertical.home.english #titleText{font-size:min(10cqw,5.6cqh)}
+.mobile .vertical.home #subtitle{font-size:min(3cqw,1.65cqh)}
+.mobile .home nav #shortcut{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:50%;color:#ffdd84;border:1px solid #e7bd69;background:linear-gradient(#175149,#072d2b);box-shadow:0 3px 0 #001b19aa,inset 0 0 0 2px #17524a;margin:0 0 0 auto}
+.mobile #shortcut span{display:none}
+.mobile #shortcut svg{width:23px;height:23px}
+.mobile #shortcut svg path:first-of-type{stroke:#0b3933}
+.mobile .vertical.home nav .row{gap:1.6cqw}
+.mobile .vertical.home nav .row button{width:clamp(36px,10cqw,44px);height:clamp(36px,10cqw,44px);font-size:19px}
+.mobile .vertical.home footer{transform:translateX(-50%);gap:clamp(5px,1cqh,12px) 3cqw}
+.mobile .vertical.home footer button{min-height:clamp(38px,5.8cqh,54px);font-size:clamp(14px,4cqw,19px)!important}
+.mobile .vertical.home footer:not(:has(#resume:not([hidden]))) #start,.mobile .vertical.home footer #resume{animation:invite 3.4s ease-in-out infinite}
+@keyframes invite{0%,100%{filter:drop-shadow(0 2px 4px #ffb82120)}50%{filter:drop-shadow(0 2px 12px #ffc93988) brightness(1.05)}}
+.mobile .vertical.home footer #hint{padding:.25em 0}
+.mobile .vertical.home footer:has(#resume:not([hidden])) #start{min-height:32px}
+.mobile .vertical #homebar{bottom:2%;padding:clamp(3px,.84cqh,9px) 0;border-radius:20px;background:linear-gradient(#16483f,#052b29)}
+.mobile .vertical #homebar button{font-size:clamp(12px,3.4cqw,16px);min-height:clamp(46px,7.4cqh,72px);padding:0}
+.mobile .vertical #homebar svg{width:clamp(22px,6.4cqw,31px);height:clamp(22px,6.4cqw,31px);margin-bottom:.44em}
+.mobile #homebar button:active{background:#ffdf8026;color:#fff9cb;transform:scale(.94);border-radius:12px}
+.mobile #homebar button:active svg{stroke:#fff3ad}
+.mobile .vertical.playing #stage{top:calc(50% - 12px)}
+.mobile .vertical.playing nav{top:3px;gap:5px}
+.mobile .vertical.playing #score{font-size:15px;padding:.3em .48em;letter-spacing:.04em}
+.mobile .vertical.playing .bar{flex:1;max-width:40%;height:12px}
+.mobile .vertical.playing .row button{width:34px;height:34px;font-size:16px;padding:0}
+.mobile .vertical.playing #heat{top:39px;bottom:auto;font-size:10px;width:32%;line-height:14px}
+.mobile .vertical.playing #streak{bottom:auto;top:39px;left:2%;font-size:10px;padding:2px 4px;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.mobile .playing #swap{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #ffcd6b;border-radius:30px;background:linear-gradient(#18514a,#042825);height:48px;padding:0 10px;font-size:13px;bottom:6px}
+.mobile .playing #swap span{width:30px;height:30px;margin:0;background-image:radial-gradient(circle at 32% 24%,#fff 2%,#ffffff38 16%,transparent 40%,#0006 90%);box-shadow:inset 0 0 0 1px #fff8,0 2px 4px #0009}
+.mobile .leftHand #swap{left:2%;right:auto}
+.mobile .vertical.playing footer{width:calc(96% - 93px);bottom:12px;left:2%}
+.mobile .vertical.leftHand.playing footer{left:auto;right:2%}
+.mobile .vertical.playing footer #hint{max-width:100%;font-size:11px!important;line-height:1.3}
+#aimPad{position:absolute;bottom:6px;left:2%;width:calc(96% - 93px);height:48px;display:grid;place-items:center;border:1px solid #f1ca73aa;border-radius:24px;background:linear-gradient(#164e48f5,#062322f5);color:#ffdf95;font:bold 13px system-ui;box-shadow:inset 0 0 0 3px #092d2a;touch-action:none}
+.leftHand #aimPad{left:auto;right:2%}
+#aimPad.aiming{border-color:#ffcf57}
+#aimPad.cancel{background:#692e25}
+#aimPad.aiming i{position:absolute;left:var(--cursor);bottom:3px;width:12px;height:5px;border-radius:8px;transform:translateX(-50%);background:#ffe69e}
+.mobile .vertical.playing:has(#aimPad:not([hidden])) footer{bottom:58px;width:96%;left:2%}
+.mobile .vertical.playing:has(#aimPad:not([hidden])) #hint{border:none;background:#032421bf;text-shadow:0 1px 3px black;padding:2px 6px!important;box-shadow:none}
+.mobile .vertical.playing:has(#aimPad:not([hidden])) #stage{width:min(100cqw,calc((100cqh - 122px)*.633333))}
+.mobile .playing:not(.vertical) #aimPad{height:34px;width:28%;font-size:11px}
+.mobile .playing:not(.vertical) #swap{height:38px;min-height:38px}
+.mobile .playing:not(.vertical) #streak{bottom:auto;top:14%}
+.mobile .playing:not(.vertical) footer #hint{max-width:40%;font-size:11px!important}
+@container (height < 680px) and (aspect-ratio < 1){
+ .mobile .vertical.home footer{gap:4px 10px}
+ .mobile .vertical.home footer:has(#resume:not([hidden])) #start{min-height:26px}
+ .mobile .vertical #homebar{bottom:1%;padding:3px 0}
+}
+.mobile #box.vertical.home footer{left:50%;top:54%;width:min(80%,430px);bottom:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mobile #box.home footer #resume{grid-column:1/3;grid-row:1}
+.mobile #box.home footer #hint{grid-column:1/3;grid-row:2}
+.mobile #box.vertical.playing #streak{bottom:auto;max-width:60%}
+.mobile #box.vertical.playing #heat{left:auto;right:2%;transform:none}
+.mobile #box.vertical:not(.home):not(.playing) #stage{top:calc(50% - 24px);width:min(100cqw,calc((100cqh - 142px)*.633333))}
+.mobile #box.vertical.playing footer{bottom:12px}
+.mobile #box.vertical.playing:has(#aimPad:not([hidden])) footer{bottom:58px}
+.mobile #box.vertical.playing #swap{bottom:6px}
+.mobile #box.vertical.playing footer #hint{max-width:100%;flex-basis:auto}
+.mobile #box.vertical.playing #stage{mask-image:linear-gradient(transparent,#000 3%,#000 97%,transparent)}
+.mobile #box.vertical.home footer #resume,.mobile #box.vertical.home footer:not(:has(#resume:not([hidden]))) #start{font-size:clamp(19px,5.5cqw,26px)!important;min-height:clamp(48px,7.6cqh,76px)}
+.mobile #box.vertical.home footer :is(#mode,#choose){font-size:clamp(14px,4cqw,19px)!important;min-height:clamp(38px,5.8cqh,54px)}
+.mobile #box.vertical.home footer #hint{font-size:clamp(12px,3.7cqw,17px)!important}
+.mobile #box.vertical.home footer:has(#resume:not([hidden])) #start{font-size:14px!important}
+.mobile #box.home:not(.vertical) #homebar button{min-height:38px;font-size:max(12px,2.1cqmin)}
+.mobile #box.home:not(.vertical) #homebar svg{width:max(18px,3.7cqmin);height:max(18px,3.7cqmin)}
+.mobile #box.home:not(.vertical) #homebar{bottom:2%}
+.mobile #box.home:not(.vertical) footer #resume,.mobile #box.home:not(.vertical) footer:not(:has(#resume:not([hidden]))) #start{font-size:max(15px,3.3cqmin)!important;animation:invite 3.4s ease-in-out infinite}
+.mobile #box.home:not(.vertical) footer:has(#resume:not([hidden])) #start{font-size:max(11px,2cqmin)!important}
+.mobile #box.vertical.playing #swap{min-width:76px}
+@container (height < 600px) and (aspect-ratio < 1){
+ .mobile #box.vertical.home footer{top:52.5%}
+ .mobile #box.vertical.home #stage{top:36%;width:56cqh}
+ .mobile #box.vertical.home #branding{top:9%}
+}

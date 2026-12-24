@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),{sin,cos,PI,hypot,random}=Math, TAU=PI*2
 const bg=new Image(),gun=new Image()
 bg.src="forest.png"; gun.src="cannon.png"
-const opt={autoFX:true,voice:false,chineseVoice:false,guide:true,music:22,sound:55,shake:true,marks:false,english:false,tap:false,quality:true,sensitivity:100,mute:false}
+const opt={thumb:false,leftHand:false,autoFX:true,voice:false,chineseVoice:false,guide:true,music:22,sound:55,shake:true,marks:false,english:false,tap:false,quality:true,sensitivity:100,mute:false}
 let records=[]
 function readLocal(key){
  try{return JSON.parse(localStorage.getItem(key))}catch{return null}
@@ -544,6 +544,7 @@ function resumeRun(){
  checkpoint=null;begin();saveRun()
 }
 function reset(){
+ cancelPad()
  if(variant===3&&runDate!==day())level=day()%50
  runDate=day()
  celebration=null;stopCalls();freshBoosts()
@@ -862,6 +863,14 @@ function draw(dt){
  if(level===7)fold(c)
  }selectLane(0)
  if(target&&mode==='play'&&(laser>0||opt.guide)){
+  if(phoneUI&&opt.guide&&!sprite){
+   c.save()
+   c.globalAlpha=.52
+   marble(target.x,target.y,cur,undefined,.96,c,progress.orb,opt.marks)
+   c.globalAlpha=.94;c.strokeStyle='#fff7cf';c.lineWidth=2.5
+   c.setLineDash([5,4]);c.beginPath();c.arc(target.x,target.y,D*.5,0,TAU);c.stroke()
+   c.restore()
+  }
   const {p}=target
   c.save();c.translate(p.x,p.y);c.rotate(time*.5)
   for(let j=0;j<4;j++){
@@ -953,6 +962,11 @@ function endVictory(){
 function hud(){
  $('gear').disabled=$('pause').disabled=mode==='end'
  const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
+ const pad=mode==='play'&&touch&&opt.thumb
+ $('box').classList.toggle('leftHand',touch&&opt.leftHand)
+ $('box').classList.toggle('playing',mode==='play')
+ $('aimPad').hidden=!pad
+ if(pad)padLabel()
  $('swap').hidden=mode!=='play'||!touch
  $('swap').querySelector('span').style.backgroundColor=colors[reserve]
  $('swap').querySelector('b').textContent=T('换球','Swap')
@@ -972,7 +986,7 @@ function hud(){
  $('hint').classList.toggle('danger',danger)
  updateCounters()
  $('audio').title=T('声音','Sound');$('pause').title=T('暂停','Pause');$('gear').title=T('设置','Settings')
- document.title=T('秘境弹珠','Mystic Marbles')+' 4.1.1 · '+title()
+ document.title=T('秘境弹珠','Mystic Marbles')+' 4.2.0 · '+title()
  $('audio').textContent=opt.mute?'×':'♫'
  $('start').hidden=mode!=='ready';$('start').textContent=saved?T('重新开始','Restart'):T('开始挑战','Play')
  $('vault').hidden=mode!=='ready';$('vault').textContent=T('收藏','Skins');$('choose').hidden=mode!=='ready';$('choose').textContent=T('选关','Levels')
@@ -982,7 +996,7 @@ function hud(){
 }
 
 function panel(title,body,actions){
- if(mode==='play')saveRun();stopCalls();modal=title;drag=null;shake=0;kick=0;$('shade').hidden=false
+ if(mode==='play')saveRun();stopCalls();modal=title;drag=null;cancelPad();shake=0;kick=0;$('shade').hidden=false
  $('panel').innerHTML='<h1>'+title+'</h1>'+body
  actions.forEach(([name,fn],i)=>{let b=document.createElement('button');b.textContent=name;b.className=i?'':'gold';b.onclick=fn;$('panel').append(b)})
 }
@@ -1004,7 +1018,7 @@ function pause(){
  if(mode==='play')actions.push([T('保存并退出','Save & exit'),saveAndExit],[T('重新开始','Restart'),restartRun])
  if(priorRun())actions.push([T('撤销重开','Undo restart'),confirmUndo])
  actions.push([T('设置','Settings'),settings],[T('本地排行','Scores'),ranks],[T('选关','Levels'),choose])
- const how=opt.tap?T('轻触目标发射，点击炮台换球。','Tap to shoot. Tap the turret to swap.'):T('拖动瞄准，松开发射，滑回炮台取消。','Drag and release. Return to the turret to cancel.')
+ const how=opt.thumb&&phoneUI?T('底部横滑旋转炮台，松开发射，上滑取消。','Slide on the pad to aim. Release to fire or slide up to cancel.'):opt.tap?T('轻触目标发射，点击炮台换球。','Tap to shoot. Tap the turret to swap.'):T('拖动瞄准，松开发射，滑回炮台取消。','Drag and release. Return to the turret to cancel.')
  panel(mode==='play'?T('已暂停','Paused'):T('玩法说明','How to play'),(variant===1?'':goalList())+'<p>'+T('连续 3 颗同色球即可消除，接口同色会自动回吸。<br>左键发射，右键或空格换球。','Match 3 or more. Same colors pull together across gaps.<br>Click to fire. Right-click or Space to swap.')+'<br>'+how+'</p><p>'+T('◀◀ 倒退　Ⅱ 减速　⊕ 精准　✹ 爆破','◀◀ Rewind　Ⅱ Slow　⊕ Aim　✹ Blast')+'</p>',actions)
 }
 function ranks(){
@@ -1084,6 +1098,10 @@ function backupMenu(message=''){
 function settings(){
  let keys=['music','sound','sensitivity','tap','marks','quality','shake','guide','autoFX','voice','english']
  let names=T(['音乐','音效','拖动灵敏度','触屏点击即发射','色盲辅助','高画质粒子','消除光晕','目标提示','自动调节特效','英文连击语音','English'],['Music','Sound','Drag sensitivity','Tap to fire','Color symbols','High FX','Pop glow','Target marker','Adaptive effects','Combo voice','English'])
+ if(phoneUI){
+  keys.splice(3,0,'thumb','leftHand')
+  names.splice(3,0,T('单手滑动瞄准','One-handed aim'),T('换球键放左侧','Swap on left'))
+ }
  panel(T('设置','Settings'),keys.map((k,i)=>'<label>'+names[i]+'<input id="'+k+'" '+(i<3?'type="range" min="'+(i===2?50:0)+'" max="'+(i===2?150:100)+'" value="'+opt[k]+'"':'type="checkbox" '+(opt[k]?'checked':''))+'></label>').join(''),[[T('完成','Done'),closePanel],[T('全屏切换','Fullscreen'),async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{panel(T('无法全屏','Fullscreen unavailable'),T('请使用浏览器的全屏菜单。','Use the browser fullscreen menu.'),[[T('返回','Back'),settings]])}}]])
  keys.forEach((k,i)=>$(k).oninput=e=>{opt[k]=i<3?+e.target.value:e.target.checked;save();if(k==='english')settings()})
  voiceSettings()
@@ -1112,7 +1130,7 @@ function finish(win){
   else if(mode==='play'&&!used){progress.fails[level]=Math.min(9999,progress.fails[level]+1);storeProgress()}
  }
  shots=[];shake=0;clearRun()
- mode='end';drag=null;hud()
+ mode='end';drag=null;cancelPad();hud()
  let stars=goals().filter(Boolean).length
  if(win){
  record();progress.coins+=10*stars+bonusCoins;progress.chain=Math.max(combo,progress.chain||0);storeProgress();if(!variant){progress.open=Math.max(progress.open,Math.min(49,level+1))
@@ -1150,6 +1168,45 @@ function ad(){
  panel(T('模拟奖励广告','Simulated rewarded ad'),'<p>'+T('试玩演示，无真实广告。倒计时结束后球链后退。','Demo only. The chain will rewind.')+'</p><h1 id="timer">5</h1>',[[T('取消','Cancel'),()=>{clearInterval(timer);finish(false)}]])
  let timer=setInterval(()=>{if(document.hidden)return;$('timer').textContent=--n;if(n<=0){clearInterval(timer);used=true;mode='play';shots=[];for(let k=0;k<=(dual()?1:0);k++){selectLane(k);if(balls.length){let r=clamp(balls.at(-1).s-L+13,0,balls.at(-1).s);balls.forEach(b=>b.s-=r)}}selectLane(0);slow=5;saveRun();closePanel()}},1000)
 }
+let padDrag=null
+function padLabel(){
+ const text=padDrag?.cancel?T('松开取消','Release to cancel'):padDrag?T('松开发射 · 上滑取消','Release to fire · Slide up to cancel'):T('‹  滑动瞄准  ›','‹  Slide to aim  ›')
+ const node=$('aimPad').firstElementChild
+ if(node.textContent!==text)node.textContent=text
+}
+function cancelPad(){
+ padDrag=null
+ $('aimPad').classList.remove('aiming','cancel')
+ $('aimPad').style.removeProperty('--cursor')
+}
+function setupAimPad(){
+ const pad=$('aimPad')
+ function move(e){
+  if(!padDrag||e.pointerId!==padDrag.id)return
+  const r=pad.getBoundingClientRect()
+  padDrag.cancel=e.clientY<r.top-14||e.clientY>r.bottom+25
+  pad.classList.toggle('cancel',padDrag.cancel)
+  const delta=e.clientX-padDrag.x
+  padDrag.moved ||= Math.abs(delta)>3
+  angle=padDrag.base+delta*TAU/Math.max(135,r.width*.86)*opt.sensitivity/100
+  pad.style.setProperty('--cursor',clamp(e.clientX-r.left,6,r.width-6)+'px')
+  padLabel()
+ }
+ pad.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||drag||modal||mode!=='play')return
+  unlock();pad.setPointerCapture(e.pointerId)
+  padDrag={id:e.pointerId,x:e.clientX,base:angle}
+  pad.classList.add('aiming');move(e)
+ }
+ pad.onpointermove=move
+ pad.onpointerup=e=>{
+  if(!padDrag||e.pointerId!==padDrag.id)return
+  move(e)
+  if(padDrag.moved&&!padDrag.cancel&&!modal&&mode==='play')shoot()
+  cancelPad()
+ }
+ pad.onlostpointercapture=pad.onpointercancel=e=>{if(padDrag?.id===e.pointerId)cancelPad()}
+}
 let barrel; function setup(){
  scene=this;ctx=this.game.context;initRuns();setupMenu();reset()
  $('resume').onclick=resumeRun
@@ -1174,7 +1231,7 @@ let barrel; function setup(){
  if(editor){dragNode(e,true);return}
  if(home)return
  if(celebration){endVictory();return}
- if(modal||!e.isPrimary)return
+ if(modal||padDrag||!e.isPrimary)return
  unlock()
  if(e.button===2||!aim(e)){swap();return}
  if(e.pointerType==='mouse'||opt.tap)shoot()
@@ -1199,7 +1256,7 @@ let barrel; function setup(){
  if(e.key==='Escape'){if(modal&&mode!=='end')closePanel();else pause()}
  if(e.code==='Space'&&!modal&&!home){e.preventDefault();if(!e.repeat)swap()}
  }
- window.onresize=()=>{if(mode==='play'&&!modal&&portrait!==(innerHeight>innerWidth))pause();layout()}
+ window.onresize=()=>{cancelPad();if(mode==='play'&&!modal&&portrait!==(innerHeight>innerWidth))pause();layout()}
  document.onvisibilitychange=()=>{if(document.hidden&&mode==='play')pause()}
  this.game.events.on('postrender',()=>{
  if($('box').hidden){$('box').hidden=false;$('loading').hidden=true}
