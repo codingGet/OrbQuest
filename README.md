@@ -1,6 +1,6 @@
 # 秘境弹珠 · OrbQuest
 
-**[在线试玩](https://codingget.github.io/OrbQuest/)**　·　4.1.0　·　50 关　·　8 种主题　·　5 种模式
+**[在线试玩](https://codingget.github.io/OrbQuest/)**　·　4.1.1　·　50 关　·　8 种主题　·　5 种模式
 
 瞄准滚动的球链，发射弹珠。相邻的同色球达到三颗就会消除。试着先清掉夹在两组同色球之间的短段，让两端回吸，触发连锁。
 
@@ -36,6 +36,16 @@
 
 存档保存在当前浏览器中。清理网站数据前请先导出。旧版有效对局会在原浏览器中自动归入对应模式，过期的每日挑战会跳过。撤销记录和工坊自定义轨道不随文件迁移。
 
+## 添加到手机主屏幕
+
+用手机打开[游戏首页](https://codingget.github.io/OrbQuest/)，点顶部「添加到主屏幕」。支持直接安装时，确认浏览器弹出的安装提示即可。
+
+- **iPhone / iPad** 在 Safari 的分享菜单选择「添加到主屏幕」，如有「作为网页 App 打开」选项，请开启后点「添加」。
+- **Android** 如未弹出安装提示，在 Chrome 菜单选择「添加到主屏幕」或「安装应用」。如果只提供快捷方式，可选择「创建快捷方式」。
+- **应用内浏览器** 可在提示框复制网址，再用系统浏览器打开。通过独立应用启动后，首页会隐藏安装入口。
+
+若新图标打开后没有原来的存档，可在原浏览器导出，再按上方步骤导入。
+
 ## 离线使用
 
 首次联网打开游戏，等待资源缓存完成。支持 PWA 的浏览器可以安装到主屏幕。直接打开离线 HTML 和访问线上网址使用不同的存储空间，可用上面的 JSON 文件迁移。
@@ -50,10 +60,11 @@ node build.cjs
 node pwa-build.cjs
 node transfer-test.cjs
 node pwa-test.cjs
+node mobile-install-test.cjs
 ```
 
 - `build.cjs` 将 Phaser、脚本、样式和素材打包成单文件 `秘境弹珠.html`。
 - `pwa-build.cjs` 生成 `PWA/` 下的页面、应用清单、图标和离线缓存脚本。
-- `transfer-test.cjs` 模拟两台设备，检查选择性导入和两种撤销入口。`pwa-test.cjs` 验证离线重载与续玩。
+- `transfer-test.cjs` 模拟两台设备，检查选择性导入和两种撤销入口。`pwa-test.cjs` 验证离线重载与续玩。`mobile-install-test.cjs` 模拟移动端安装交互和横竖屏布局。
 
 GitHub Pages 使用 `main` 分支的 `/docs` 目录。更新时将 `PWA/` 内的文件复制到 `docs/`，保留 `.nojekyll`，与源码一起提交。

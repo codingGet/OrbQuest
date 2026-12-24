@@ -972,7 +972,7 @@ function hud(){
  $('hint').classList.toggle('danger',danger)
  updateCounters()
  $('audio').title=T('声音','Sound');$('pause').title=T('暂停','Pause');$('gear').title=T('设置','Settings')
- document.title=T('秘境弹珠','Mystic Marbles')+' 4.1.0 · '+title()
+ document.title=T('秘境弹珠','Mystic Marbles')+' 4.1.1 · '+title()
  $('audio').textContent=opt.mute?'×':'♫'
  $('start').hidden=mode!=='ready';$('start').textContent=saved?T('重新开始','Restart'):T('开始挑战','Play')
  $('vault').hidden=mode!=='ready';$('vault').textContent=T('收藏','Skins');$('choose').hidden=mode!=='ready';$('choose').textContent=T('选关','Levels')

@@ -3,6 +3,64 @@ const valley=new Image()
 valley.src='valley.png'
 const noMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
 let home=true,lowFX=false,frameCost=16,qualityTimer=0,hero,editor=null,portal=0
+const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+const phoneUI=appleMobile||/Android|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches
+const standalone=matchMedia('(display-mode: standalone)')
+const installablePage=phoneUI&&window.isSecureContext&&location.protocol!=='file:'&&!!document.querySelector('link[rel=manifest]')
+let installEvent=null,installed=false
+function showShortcut(){
+ return installablePage&&!installed&&!standalone.matches&&!navigator.standalone
+}
+if(installablePage){
+ window.addEventListener('beforeinstallprompt',e=>{
+  if(!showShortcut())return
+  e.preventDefault()
+  installEvent=e
+ })
+ window.addEventListener('appinstalled',()=>{
+  installed=true;installEvent=null;$('shortcut').hidden=true
+ })
+}
+function shortcutGuide(){
+ const steps=appleMobile?T([
+  '在 Safari 中打开本页，点分享按钮。若未显示，先点「…」。',
+  '向下滑动，选择「添加到主屏幕」。',
+  '若看到「作为网页 App 打开」，请开启它，再点「添加」。'
+ ],[
+  'Open this page in Safari and tap Share. Look under More (…) if needed.',
+  'Scroll down and tap Add to Home Screen.',
+  'Turn on Open as Web App if shown, then tap Add.'
+ ]):T([
+  '在 Chrome 中打开本页，点右上角的「⋮」。',
+  '选择「添加到主屏幕」或「安装应用」。',
+  '按提示确认安装，或选择「创建快捷方式」。'
+ ],[
+  'Open this page in Chrome and tap ⋮.',
+  'Choose Add to Home screen or Install app.',
+  'Confirm installation or choose Create shortcut.'
+ ])
+ const url=new URL('./',document.querySelector('link[rel=manifest]').href).href
+ panel(T('添加到主屏幕','Add to Home Screen'),
+  '<div class="appPreview"><img src="./icon-192.png" alt="">'+T('秘境弹珠','Mystic Marbles')+'</div><ol class="installSteps">'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol><input readonly id="appLink" aria-label="'+T('游戏网址','Game URL')+'">',
+  [[T('知道了','Done'),closePanel],[T('复制网址','Copy link'),async e=>{
+   const btn=e.currentTarget,input=$('appLink')
+   try{await navigator.clipboard.writeText(url);btn.textContent=T('已复制','Copied')}
+   catch{input.focus();input.select();input.setSelectionRange(0,url.length);btn.textContent=T('长按网址复制','Hold link to copy')}
+  }]])
+ $('appLink').value=url
+}
+async function addShortcut(){
+ if(!home||!showShortcut())return
+ const request=installEvent
+ if(!request)return shortcutGuide()
+ installEvent=null
+ $('shortcut').disabled=true
+ try{
+  await request.prompt()
+  if((await request.userChoice).outcome==='accepted')installed=true
+ }catch{if(home&&showShortcut()&&!modal)shortcutGuide()}
+ finally{$('shortcut').disabled=false;$('shortcut').hidden=!home||!showShortcut()}
+}
 const details=[
  ['瞄准红球对，试试第一组连锁','Aim at the red pair for a chain reaction'],
  ['荷叶遮挡时，瞄准另一段球链','Shoot around the lily pad'],
@@ -78,6 +136,7 @@ function commonMenu(){
  $('box').classList.toggle('home',home)
  $('branding').hidden=!home
  $('homebar').hidden=!home
+ $('shortcut').hidden=!home||!showShortcut()
  $('heat').hidden=mode!=='play'
  $('fieldBack').hidden=home||mode!=='ready'
  if(home){
@@ -105,6 +164,7 @@ function commonMenu(){
  }
 }
 function setupMenu(){
+ $('shortcut').onclick=addShortcut
  hero=gunArt(0)
  $('workshop').onclick=editTrack
  $('fieldBack').onclick=()=>{home=true;selectMode(0);reset()}
